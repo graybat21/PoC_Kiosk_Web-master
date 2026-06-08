@@ -365,6 +365,55 @@ body {
     text-align: center;
 }
 
+/* 탭 버튼 컨테이너 */
+.examples-tabs {
+    display: flex;
+    gap: 15px;
+    width: 100%;
+    justify-content: center;
+    margin-bottom: 5px;
+}
+
+/* 개별 탭 버튼 */
+.tab-btn {
+    flex: 1;
+    max-width: 200px;
+    background: #161616;
+    border: 2px solid #333333;
+    border-radius: 12px;
+    color: var(--text-muted);
+    font-size: 24px;
+    font-weight: 700;
+    padding: 14px 0;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    text-align: center;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+}
+
+.tab-btn:hover {
+    border-color: var(--primary-color);
+    color: var(--text-main);
+    background: #202020;
+}
+
+.tab-btn.active {
+    background: var(--primary-color);
+    color: var(--primary-text);
+    border-color: var(--primary-color);
+    box-shadow: 0 0 10px rgba(247, 235, 214, 0.2);
+}
+
+/* 탭 내용 영역 제어 */
+.tab-content {
+    display: none;
+    width: 100%;
+}
+
+.tab-content.active {
+    display: block;
+}
+
 .examples-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -381,7 +430,7 @@ body {
     justify-content: space-between;
     align-items: center;
     text-align: left;
-    cursor: pointer;
+    cursor: default;
     transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
     color: var(--text-main);
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
@@ -449,8 +498,18 @@ body {
     word-break: keep-all;
 }
 
-/* 플레이 아이콘 스타일 */
-.example-play-icon {
+/* 예시 카드 컨트롤 영역 */
+.example-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    width: 90px;
+}
+
+/* 플레이 버튼 스타일 */
+.play-btn {
     width: 56px;
     height: 56px;
     border-radius: 50%;
@@ -460,33 +519,46 @@ body {
     justify-content: center;
     color: var(--text-muted);
     border: 2px solid #333333;
-    transition: all 0.25s ease;
-    flex-shrink: 0;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
 }
 
-.example-card:hover .example-play-icon {
+.play-btn svg {
+    fill: currentColor;
+}
+
+.play-btn:hover {
     background: var(--primary-color);
     color: var(--primary-text);
     border-color: var(--primary-color);
-    box-shadow: 0 0 10px rgba(247, 235, 214, 0.3);
+    transform: scale(1.08);
+    box-shadow: 0 0 12px rgba(247, 235, 214, 0.4);
 }
 
-/* 카드 선택 및 재생중 상태일 때 스타일 (Active 피드백) */
-.example-card.playing {
-    border-color: var(--primary-color);
-    background: rgba(247, 235, 214, 0.05);
-    animation: pulse-border 1.5s infinite;
+.play-btn:active {
+    transform: scale(0.95);
 }
 
-.example-card.playing .example-play-icon {
+/* 재생중 상태일 때 스타일 (Active 피드백) */
+.play-btn.playing {
     background: var(--primary-color);
     color: var(--primary-text);
     border-color: var(--primary-color);
+    box-shadow: 0 0 15px rgba(247, 235, 214, 0.4);
+    animation: play-pulse-glow 1.5s infinite;
 }
 
-@keyframes pulse-border {
+.play-btn.playing .icon-play {
+    display: none !important;
+}
+
+.play-btn.playing .icon-pause {
+    display: block !important;
+}
+
+@keyframes play-pulse-glow {
     0% {
-        box-shadow: 0 0 0 0 rgba(247, 235, 214, 0.4);
+        box-shadow: 0 0 0 0 rgba(247, 235, 214, 0.5);
     }
     70% {
         box-shadow: 0 0 0 10px rgba(247, 235, 214, 0);
@@ -494,5 +566,61 @@ body {
     100% {
         box-shadow: 0 0 0 0 rgba(247, 235, 214, 0);
     }
+}
+
+/* 테스트 버튼 스타일 */
+.test-btn {
+    background: transparent;
+    border: 2px solid var(--accent-blue);
+    color: #60a5fa;
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    width: 100%;
+    text-align: center;
+    white-space: nowrap;
+}
+
+.test-btn:hover {
+    background: var(--accent-blue);
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.4);
+    transform: translateY(-2px);
+}
+
+.test-btn:active {
+    transform: translateY(0) scale(0.95);
+}
+
+/* 다음 단계 버튼 스타일 */
+.btn-next {
+    display: block;
+    margin: 30px auto 0 auto;
+    padding: 18px 40px;
+    border-radius: 12px;
+    font-size: 32px;
+    font-weight: 900;
+    border: 3px solid var(--primary-color);
+    background: var(--primary-color);
+    color: var(--primary-text);
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    text-align: center;
+    width: 100%;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+
+.btn-next:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 15px rgba(247, 235, 214, 0.3);
+    background: #ffffff;
+    border-color: #ffffff;
+}
+
+.btn-next:active {
+    transform: translateY(0) scale(0.98);
 }
 

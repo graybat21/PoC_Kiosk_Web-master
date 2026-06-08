@@ -51,7 +51,7 @@ async def process_audio(audio: UploadFile = File(...)):
             f.write(await audio.read())
             
         # 1. 오디오 파일 STT 추론
-        raw_text = stt_engine.transcribe(temp_audio_path)
+        raw_text = stt_engine.transcribe(temp_audio_path, filename=audio.filename)
         if not raw_text:
             raise ValueError("STT 엔진에서 텍스트를 인식하지 못했습니다.")
             

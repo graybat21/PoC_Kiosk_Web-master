@@ -1,0 +1,60 @@
+[노인명령어-1.mp3]
+  Raw: 주민등록등본 한 장 발급해 주세요.
+  Corrected: 주민등록등본 한 장 발급해 주세요
+  Entities: {'copy_count': 1}
+
+[노인명령어-2.mp3]
+  Raw: 내 호적 등본 가림 처리 없이 다 나오게 뽑아 주어.
+  Corrected: 내 가족관계증명서 가림 처리 없이 다 나오게 뽑아 주어
+  Entities: {'ssn_option': 'include'}
+
+[노인명령어-3.mp3]
+  Raw: 주민 등록 초본 두부 뒷자리 가려서 발급해줘.
+  Corrected: 주민등록초본 두부 뒷자리 가려서 발급해줘
+  Entities: {'copy_count': 2, 'ssn_option': 'exclude'}
+
+[노인명령어-4.mp3]
+  Raw: 의료보험 증서 하나 뽑아줘.
+  Corrected: 의료보험 증서 하나 뽑아줘
+  Entities: {'copy_count': 1}
+
+[외국인남성-1.mp3]
+  Raw: 주민등록등본 한 장 발급해 주세요.
+  Corrected: 주민등록등본 한 장 발급해 주세요
+  Entities: {'copy_count': 1}
+
+[외국인남성-2.mp3]
+  Raw: 내 호적 등본 가림 처리 없이 다 나오게 뽑아줘.
+  Corrected: 내 가족관계증명서 가림 처리 없이 다 나오게 뽑아줘
+  Entities: {'ssn_option': 'include'}
+
+[외국인남성-3.mp3]
+  Raw: 주민 등록 초본 두부 뒷자리 가려서 발급해줘.
+  Corrected: 주민등록초본 두부 뒷자리 가려서 발급해줘
+  Entities: {'copy_count': 2, 'ssn_option': 'exclude'}
+
+[외국인남성-4.mp3]
+  Raw: 의료보험 증서 하나 뽑아줘.
+  Corrected: 의료보험 증서 하나 뽑아줘
+  Entities: {'copy_count': 1}
+
+[외국인여성-1.mp3]
+  Raw: 주민 등록등본 한 장 발급해 주세요.
+  Corrected: 주민 주민등록등본 한 장 발급해 주세요
+  Entities: {'copy_count': 1}
+
+[외국인여성-2.mp3]
+  Raw: 내 호적 등본 가림 처리 없이 다 나오게 뽑아줘.
+  Corrected: 내 가족관계증명서 가림 처리 없이 다 나오게 뽑아줘
+  Entities: {'ssn_option': 'include'}
+
+[외국인여성-3.mp3]
+  Raw: 주민등록 접은 두부 뒷자리 가려서 발급해줘.
+  Corrected: 주민등록초본 두부 뒷자리 가려서 발급해줘
+  Entities: {'copy_count': 2, 'ssn_option': 'exclude'}
+
+[외국인여성-4.mp3]
+  Raw: 의료 보험 증서 하나 뽑아줘.
+  Corrected: 의료 보험 증서 하나 뽑아줘
+  Entities: {'copy_count': 1}
+

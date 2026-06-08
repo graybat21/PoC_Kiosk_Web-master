@@ -21,6 +21,7 @@ const btnPlus = document.getElementById('btnPlus');
 const copyCountEl = document.getElementById('copyCount');
 const btnCancel = document.getElementById('btnCancel');
 const btnConfirm = document.getElementById('btnConfirm');
+const btnNextStep = document.getElementById('btnNextStep');
 
 // State
 let isRecording = false;
@@ -49,34 +50,39 @@ setInterval(() => {
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 if (SpeechRecognition) {
-    recognition = new SpeechRecognition();
-    recognition.continuous = false;
-    recognition.interimResults = true;
-    recognition.lang = 'ko-KR';
+    try {
+        recognition = new SpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.lang = 'ko-KR';
 
-    recognition.onresult = (event) => {
-        let interimTranscript = '';
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-            if (event.results[i].isFinal) {
-                finalSpeechResult = event.results[i][0].transcript;
-            } else {
-                interimTranscript += event.results[i][0].transcript;
+        recognition.onresult = (event) => {
+            let interimTranscript = '';
+            for (let i = event.resultIndex; i < event.results.length; ++i) {
+                if (event.results[i].isFinal) {
+                    finalSpeechResult = event.results[i][0].transcript;
+                } else {
+                    interimTranscript += event.results[i][0].transcript;
+                }
             }
-        }
-        // 사용자가 마이크로 말한 내용 실시간 업데이트
-        if (interimTranscript) {
-            statusText.textContent = "듣고 있습니다: " + interimTranscript;
-        }
-    };
+            // 사용자가 마이크로 말한 내용 실시간 업데이트
+            if (interimTranscript) {
+                statusText.textContent = "듣고 있습니다: " + interimTranscript;
+            }
+        };
 
-    recognition.onerror = (event) => {
-        console.error("Speech recognition error", event.error);
-    };
+        recognition.onerror = (event) => {
+            console.error("Speech recognition error", event.error);
+        };
 
-    recognition.onend = () => {
-        // Web Speech API 종료 (MediaRecorder는 별도로 관리)
-        console.log("[WebSpeech] Recognition ended. Interim text:", finalSpeechResult);
-    };
+        recognition.onend = () => {
+            // Web Speech API 종료 (MediaRecorder는 별도로 관리)
+            console.log("[WebSpeech] Recognition ended. Interim text:", finalSpeechResult);
+        };
+    } catch (e) {
+        console.error("SpeechRecognition initialization failed:", e);
+        recognition = null;
+    }
 }
 
 micContainer.addEventListener('click', () => {
@@ -125,6 +131,7 @@ async function startRecording() {
         micContainer.classList.add('recording');
         statusText.textContent = "듣고 있습니다...";
         resultCard.classList.add('hidden');
+        btnNextStep.style.display = 'none';
         finalSpeechResult = "";
 
         // Web Speech API로 실시간 텍스트 표시 시작 (병렬)
@@ -238,9 +245,9 @@ function writeString(view, offset, string) {
 }
 
 // 3. Backend Communication - 오디오 파일을 Qwen3-ASR 모델로 전송
-async function sendAudioToBackend(blob) {
+async function sendAudioToBackend(blob, customFilename = "recording.wav") {
     const formData = new FormData();
-    formData.append("audio", blob, "recording.wav");
+    formData.append("audio", blob, customFilename);
 
     try {
         const response = await fetch("/api/stt", {
@@ -330,17 +337,15 @@ function showSttResult(raw, corrected, entities) {
             optionsTitleEl.textContent = `${matched} 발급 상세 옵션`;
         }
 
-        // 3초 후 다음 화면(옵션 화면)으로 이동
-        setTimeout(() => {
-            mainScreen.classList.add('hidden');
-            optionsScreen.classList.remove('hidden');
-        }, 3000);
+        // 인식 완료 후 다음 단계 이동 버튼 노출
+        btnNextStep.style.display = 'block';
     } else {
         // 3대 서류가 감지되지 않은 경우 메인 화면을 유지하고 에러 노출
         statusText.textContent = "죄송합니다. 요청하신 서류를 인식하지 못했습니다. 등본, 초본, 또는 가족관계증명서를 다시 말씀해 주세요.";
         rawTextEl.textContent = raw;
         correctedTextEl.textContent = corrected;
         resultCard.classList.remove('hidden');
+        btnNextStep.style.display = 'none';
     }
 }
 
@@ -406,7 +411,19 @@ btnCancel.addEventListener('click', () => {
     optionsScreen.classList.add('hidden');
     mainScreen.classList.remove('hidden');
     resultCard.classList.add('hidden');
+    btnNextStep.style.display = 'none';
     statusText.textContent = "마이크 버튼을 누르고 말씀하세요";
+    
+    // 예시 음성 재생 중이면 중지
+    if (playingAudio) {
+        playingAudio.pause();
+        playingAudio.currentTime = 0;
+        if (currentPlayingCard) {
+            currentPlayingCard.classList.remove('playing');
+        }
+        playingAudio = null;
+        currentPlayingCard = null;
+    }
 });
 
 btnConfirm.addEventListener('click', () => {
@@ -415,11 +432,97 @@ btnConfirm.addEventListener('click', () => {
     btnCancel.click(); // Reset
 });
 
+btnNextStep.addEventListener('click', () => {
+    mainScreen.classList.add('hidden');
+    optionsScreen.classList.remove('hidden');
+    btnNextStep.style.display = 'none';
+});
+
 // 6. 예시 음성파일 선택 및 재생/전송 로직
-const exampleCards = document.querySelectorAll('.example-card');
-exampleCards.forEach(card => {
-    card.addEventListener('click', async () => {
-        const fileName = card.getAttribute('data-file');
+const tabBtns = document.querySelectorAll('.tab-btn');
+const tabContents = document.querySelectorAll('.tab-content');
+
+// 브라우저에서 MP3 등의 오디오 파일을 16kHz 16-bit Mono WAV로 디코딩 및 인코딩하는 헬퍼 함수
+async function convertToWav(arrayBuffer) {
+    const tempCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const audioBuffer = await tempCtx.decodeAudioData(arrayBuffer);
+    
+    // 16000Hz로 다운샘플링하여 OfflineAudioContext에서 mono 채널 렌더링
+    const targetSampleRate = 16000;
+    const offlineCtx = new OfflineAudioContext(
+        1, // 1 channel (mono)
+        Math.round(audioBuffer.duration * targetSampleRate),
+        targetSampleRate
+    );
+    
+    const bufferSource = offlineCtx.createBufferSource();
+    bufferSource.buffer = audioBuffer;
+    bufferSource.connect(offlineCtx.destination);
+    bufferSource.start();
+    
+    const renderedBuffer = await offlineCtx.startRendering();
+    const pcmData = renderedBuffer.getChannelData(0);
+    
+    // 16-bit WAV 구조 생성
+    const buffer = new ArrayBuffer(44 + pcmData.length * 2);
+    const view = new DataView(buffer);
+    
+    writeString(view, 0, 'RIFF');
+    view.setUint32(4, 36 + pcmData.length * 2, true);
+    writeString(view, 8, 'WAVE');
+    writeString(view, 12, 'fmt ');
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, targetSampleRate, true);
+    view.setUint32(28, targetSampleRate * 2, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeString(view, 36, 'data');
+    view.setUint32(40, pcmData.length * 2, true);
+    
+    let index = 44;
+    for (let i = 0; i < pcmData.length; i++) {
+        const s = Math.max(-1, Math.min(1, pcmData[i]));
+        view.setInt16(index, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+        index += 2;
+    }
+    
+    tempCtx.close();
+    return new Blob([view], { type: 'audio/wav' });
+}
+
+tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+        const targetTab = btn.getAttribute('data-tab');
+        
+        // 재생 중인 오디오 중지
+        if (playingAudio) {
+            playingAudio.pause();
+            playingAudio.currentTime = 0;
+            if (currentPlayingCard) {
+                currentPlayingCard.classList.remove('playing');
+            }
+            playingAudio = null;
+            currentPlayingCard = null;
+            statusText.textContent = "마이크 버튼을 누르고 말씀하세요";
+        }
+
+        // 탭 버튼 및 컨텐츠 활성화 상태 변경
+        tabBtns.forEach(b => b.classList.remove('active'));
+        tabContents.forEach(c => c.classList.remove('active'));
+        
+        btn.classList.add('active');
+        document.getElementById(`tab-${targetTab}`).classList.add('active');
+    });
+});
+
+// 재생 버튼 클릭 이벤트
+const playBtns = document.querySelectorAll('.play-btn');
+playBtns.forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+        e.stopPropagation(); // 부모 엘리먼트로 이벤트 버블링 방지
+        const fileName = btn.getAttribute('data-file');
         if (!fileName) return;
 
         // 마이크 녹음 중이면 중지
@@ -434,8 +537,9 @@ exampleCards.forEach(card => {
             if (currentPlayingCard) {
                 currentPlayingCard.classList.remove('playing');
             }
-            // 같은 카드를 다시 클릭한 것이라면 재생 중지만 하고 리턴
-            if (currentPlayingCard === card) {
+            
+            // 같은 버튼을 다시 클릭한 것이라면 재생 중지만 하고 리턴
+            if (currentPlayingCard === btn) {
                 playingAudio = null;
                 currentPlayingCard = null;
                 statusText.textContent = "마이크 버튼을 누르고 말씀하세요";
@@ -444,44 +548,88 @@ exampleCards.forEach(card => {
         }
 
         // 신규 재생 설정
-        currentPlayingCard = card;
-        card.classList.add('playing');
+        currentPlayingCard = btn;
+        btn.classList.add('playing');
         statusText.textContent = "예시 음성 재생 중...";
         resultCard.classList.add('hidden');
 
-        playingAudio = new Audio(`/kiosk/examples/${fileName}`);
+        playingAudio = new Audio(`examples/${fileName}`);
 
         playingAudio.onerror = (e) => {
             console.error("Audio load error:", e);
             statusText.textContent = "예시 오디오 파일 로드 실패";
-            card.classList.remove('playing');
+            btn.classList.remove('playing');
             playingAudio = null;
             currentPlayingCard = null;
         };
 
-        playingAudio.onended = async () => {
-            card.classList.remove('playing');
-            statusText.textContent = "AI 모델로 분석 중...";
+        playingAudio.onended = () => {
+            btn.classList.remove('playing');
+            statusText.textContent = "마이크 버튼을 누르고 말씀하세요";
             playingAudio = null;
             currentPlayingCard = null;
-
-            try {
-                const response = await fetch(`/kiosk/examples/${fileName}`);
-                if (!response.ok) throw new Error("음성 파일을 가져올 수 없습니다.");
-                const blob = await response.blob();
-                await sendAudioToBackend(blob);
-            } catch (error) {
-                console.error("예시 파일 처리 에러:", error);
-                statusText.textContent = "오류: " + error.message;
-            }
         };
 
         playingAudio.play().catch(err => {
             console.error("Audio play failed:", err);
             statusText.textContent = "음성 재생을 시작할 수 없습니다. (브라우저 상호작용 필요)";
-            card.classList.remove('playing');
+            btn.classList.remove('playing');
             playingAudio = null;
             currentPlayingCard = null;
         });
+    });
+});
+
+// 테스트 버튼 클릭 이벤트
+const testBtns = document.querySelectorAll('.test-btn');
+testBtns.forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+        e.stopPropagation(); // 부모 엘리먼트로 이벤트 버블링 방지
+        const fileName = btn.getAttribute('data-file');
+        if (!fileName) return;
+
+        // 마이크 녹음 중이면 중지
+        if (isRecording) {
+            stopRecording();
+        }
+
+        // 재생 중인 오디오가 있으면 중지
+        if (playingAudio) {
+            playingAudio.pause();
+            playingAudio.currentTime = 0;
+            if (currentPlayingCard) {
+                currentPlayingCard.classList.remove('playing');
+            }
+            playingAudio = null;
+            currentPlayingCard = null;
+        }
+
+        statusText.textContent = "AI 모델로 분석 중...";
+        resultCard.classList.add('hidden');
+
+        try {
+            // 상대 경로로 오디오 파일 로드
+            const response = await fetch(`examples/${fileName}`);
+            if (!response.ok) throw new Error("음성 파일을 가져올 수 없습니다.");
+            const arrayBuffer = await response.arrayBuffer();
+            
+            const ext = fileName.split('.').pop().toLowerCase();
+            let wavBlob;
+            let wavFilename;
+            
+            if (ext === 'wav') {
+                wavBlob = new Blob([arrayBuffer], { type: 'audio/wav' });
+                wavFilename = fileName;
+            } else {
+                wavBlob = await convertToWav(arrayBuffer);
+                wavFilename = fileName.replace('.mp3', '.wav');
+            }
+            
+            // 백엔드로 전송
+            await sendAudioToBackend(wavBlob, wavFilename);
+        } catch (error) {
+            console.error("예시 파일 처리 에러:", error);
+            statusText.textContent = "오류: " + error.message;
+        }
     });
 });

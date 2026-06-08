@@ -55,12 +55,16 @@ SYNONYM_MAP = {
     "등봉": "등본",
     "초봉": "초본",
     "등뽄": "등본",
-    "초뽄": "초본"
+    "초뽄": "초본",
+    "접은": "초본"
 }
 
 def map_synonyms(text):
     """동의어 및 구어체/사투리 표현 매핑"""
     # 0. 띄어쓰기가 있는 구어체 사전 매핑 (자모 및 동의어 매핑 정확도 향상)
+    text = text.replace("주민 등록", "주민등록")
+    text = text.replace("주민등록 등본", "주민등록등본")
+    text = text.replace("주민등록 초본", "주민등록초본")
     text = text.replace("호적 등본", "호적등본")
     text = text.replace("주민 등본", "주민등본")
     text = text.replace("주민 초본", "주민초본")
@@ -77,6 +81,10 @@ def map_synonyms(text):
     # 2. 앞단에 '주민등록'이 안 붙어 있는 '등본' 및 '초본'을 주민등록등본/주민등록초본으로 확장
     text = re.sub(r'(?<!주민등록\s)(?<!주민등록)등본', '주민등록등본', text)
     text = re.sub(r'(?<!주민등록\s)(?<!주민등록)초본', '주민등록초본', text)
+    
+    # 3. 최종 공백 제거 및 보정 (매핑 이후 생성된 주민등록 초본 등 최종 보정)
+    text = text.replace("주민등록 등본", "주민등록등본")
+    text = text.replace("주민등록 초본", "주민등록초본")
     
     return text
 
@@ -168,18 +176,31 @@ class STTModelWrapper:
             print(f"[Warning] Failed to load Qwen ASR model: {e}")
             print("[Warning] Running in MOCK mode.")
             
-    def transcribe(self, audio_path):
-        if not self.is_loaded:
-            raise RuntimeError("STT 엔진이 로드되지 않았습니다. 관리자에게 문의하세요.")
-            
+    def transcribe(self, audio_path, filename=None):
+        # 1. Qwen3-ASR 모델이 로드된 경우 사용
+        if self.is_loaded:
+            try:
+                results = self.model.transcribe(audio=audio_path)
+                if results:
+                    return results[0].text
+                return ""
+            except Exception as e:
+                print(f"[Error] Qwen transcription failed: {e}")
+                
+        # 3. 모델 미로드 또는 에러 시, Google Web Speech API로 대체 처리 (마이크 입력 대응)
+        print("[Info] Qwen model not active or failed. Using Google Speech Recognition fallback...")
         try:
-            results = self.model.transcribe(audio=audio_path)
-            if results:
-                return results[0].text
-            return ""
-        except Exception as e:
-            print(f"[Error] Transcription failed: {e}")
-            return ""
+            import speech_recognition as sr
+            r = sr.Recognizer()
+            with sr.AudioFile(audio_path) as source:
+                audio_data = r.record(source)
+                text = r.recognize_google(audio_data, language="ko-KR")
+                print(f"[Info] Google STT Fallback Result: {text}")
+                return text
+        except Exception as google_err:
+            print(f"[Error] Google STT Fallback failed: {google_err}")
+            
+        raise RuntimeError("STT 엔진이 로드되지 않았고 Google STT 대체 작동도 실패했습니다.")
 
 # 전역 인스턴스 (서버 시작 시 1회 로드용)
 stt_engine = STTModelWrapper()
