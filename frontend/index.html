@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI 무인민원발급기 (시연용)</title>
+    <link rel="stylesheet" href="style.css?v=2">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="kiosk-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="logo">에니텍시스 AI 민원발급기</div>
+            <div class="time" id="currentTime">00:00</div>
+        </header>
+
+        <!-- Main Content (Dynamic) -->
+        <main class="main-content" id="mainScreen">
+            <h1 class="greeting">원하시는 서류를 말씀해 주세요</h1>
+            <p class="subtitle">예: "주민등록등본 한 장 떼어주세요", "내 호적등본 떼어줘"</p>
+            
+            <!-- Voice Input Visualizer -->
+            <div class="mic-container" id="micContainer">
+                <div class="wave" id="wave1"></div>
+                <div class="wave" id="wave2"></div>
+                <div class="wave" id="wave3"></div>
+                <button class="mic-btn" id="micBtn">
+                    <svg class="icon-mic" viewBox="0 0 24 24" width="48" height="48" fill="white">
+                        <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+                    </svg>
+                    <svg class="icon-stop" style="display: none;" viewBox="0 0 24 24" width="48" height="48" fill="white">
+                        <rect x="6" y="6" width="12" height="12" rx="2" />
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="status-text" id="statusText">마이크 버튼을 누르고 말씀하세요</div>
+            
+            <!-- 예시 음성파일 선택 구역 -->
+            <div class="examples-section" id="examplesSection">
+                <h2 class="examples-title">또는 아래 예시 음성을 선택해서 진행해 보세요</h2>
+                <div class="examples-grid">
+                    <button class="example-card" data-file="example1.wav">
+                        <div class="example-info">
+                            <span class="example-tag tag-standard">기본 발급</span>
+                            <p class="example-text">"주민등록등본 한 장 발급해 주세요"</p>
+                        </div>
+                        <div class="example-play-icon">
+                            <svg viewBox="0 0 24 24" width="28" height="28">
+                                <path d="M8 5v14l11-7z" fill="currentColor"/>
+                            </svg>
+                        </div>
+                    </button>
+                    <button class="example-card" data-file="example2.wav">
+                        <div class="example-info">
+                            <span class="example-tag tag-synonym">구어체/동의어</span>
+                            <p class="example-text">"내 호적등본 가림처리 없이 다 나오게 뽑아줘"</p>
+                        </div>
+                        <div class="example-play-icon">
+                            <svg viewBox="0 0 24 24" width="28" height="28">
+                                <path d="M8 5v14l11-7z" fill="currentColor"/>
+                            </svg>
+                        </div>
+                    </button>
+                    <button class="example-card" data-file="example3.wav">
+                        <div class="example-info">
+                            <span class="example-tag tag-complex">복합 옵션</span>
+                            <p class="example-text">"주민등록초본 두 부 뒷자리 가려서 발급해줘"</p>
+                        </div>
+                        <div class="example-play-icon">
+                            <svg viewBox="0 0 24 24" width="28" height="28">
+                                <path d="M8 5v14l11-7z" fill="currentColor"/>
+                            </svg>
+                        </div>
+                    </button>
+                    <button class="example-card" data-file="example4.wav">
+                        <div class="example-info">
+                            <span class="example-tag tag-error">오류 대응</span>
+                            <p class="example-text">"의료보험 증서 하나 뽑아줘"</p>
+                        </div>
+                        <div class="example-play-icon">
+                            <svg viewBox="0 0 24 24" width="28" height="28">
+                                <path d="M8 5v14l11-7z" fill="currentColor"/>
+                            </svg>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- STT 및 보정 결과 표시 영역 -->
+            <div class="result-card hidden" id="resultCard">
+                <div class="stt-raw">인식 결과: <span id="rawText">...</span></div>
+                <div class="stt-corrected">보정 결과: <span id="correctedText">...</span></div>
+            </div>
+        </main>
+
+        <!-- Options Screen (Hidden initially) -->
+        <main class="main-content hidden" id="optionsScreen">
+            <h1 class="greeting">가족관계증명서 발급 상세 옵션</h1>
+            
+            <div class="options-container">
+                <div class="option-group">
+                    <h3>발급 부수</h3>
+                    <div class="counter">
+                        <button id="btnMinus">-</button>
+                        <span id="copyCount">1</span> 부
+                        <button id="btnPlus">+</button>
+                    </div>
+                </div>
+                
+                <div class="option-group">
+                    <h3>주민등록번호 뒷자리</h3>
+                    <label class="radio-label">
+                        <input type="radio" name="ssn" value="include"> 포함 (전체 표시)
+                    </label>
+                    <label class="radio-label">
+                        <input type="radio" name="ssn" value="exclude" checked> 미포함 (가림 처리)
+                    </label>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn-cancel" id="btnCancel">처음으로</button>
+                <button class="btn-confirm" id="btnConfirm">발급 진행</button>
+            </div>
+        </main>
+
+        <!-- Backdoor Simulator -->
+        <div class="backdoor-overlay hidden" id="backdoorPanel">
+            <div class="backdoor-box">
+                <h3>[시뮬레이터 모드] 음성 강제 입력</h3>
+                <input type="text" id="backdoorInput" placeholder="시나리오 문장을 타이핑하세요..." autocomplete="off">
+                <button id="backdoorSubmit">전송</button>
+                <button id="backdoorClose">닫기</button>
+            </div>
+        </div>
+
+        <!-- Hidden trigger for backdoor (top-left corner) -->
+        <div class="backdoor-trigger" id="backdoorTrigger"></div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

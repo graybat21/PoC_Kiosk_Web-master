@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+python-multipart
+websockets
+# Required for Jamo separation and fuzzy matching
+jamo
+python-Levenshtein
+fuzzywuzzy
+qwen-asr
