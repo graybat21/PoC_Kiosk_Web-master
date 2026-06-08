@@ -60,10 +60,19 @@ SYNONYM_MAP = {
 
 def map_synonyms(text):
     """동의어 및 구어체/사투리 표현 매핑"""
+    # 0. 띄어쓰기가 있는 구어체 사전 매핑 (자모 및 동의어 매핑 정확도 향상)
+    text = text.replace("호적 등본", "호적등본")
+    text = text.replace("주민 등본", "주민등본")
+    text = text.replace("주민 초본", "주민초본")
+
     # 1. 일반 동의어 사전 매핑
     for old_term, new_term in SYNONYM_MAP.items():
         if old_term in text:
-            text = text.replace(old_term, new_term)
+            # 가족관계증명서 중복 꼬리말(서서) 방지
+            if old_term == "가족관계증명":
+                text = re.sub(r'가족관계증명(?!서)', '가족관계증명서', text)
+            else:
+                text = text.replace(old_term, new_term)
             
     # 2. 앞단에 '주민등록'이 안 붙어 있는 '등본' 및 '초본'을 주민등록등본/주민등록초본으로 확장
     text = re.sub(r'(?<!주민등록\s)(?<!주민등록)등본', '주민등록등본', text)
@@ -105,10 +114,15 @@ def extract_entities(text):
     exclude_keywords = ["가려", "가리", "빼", "미포함", "안 나오게", "숨겨", "별표", "가림", "비공개", "안 보게"]
     include_keywords = ["다 나오게", "포함", "전부", "다 보여", "보여줘", "공개", "다 나오구", "다 오픈"]
     
-    if any(kw in text for kw in exclude_keywords):
-        entities['ssn_option'] = "exclude"
+    # 1) '없이' 부정의 부정이 붙어 '포함'을 표현한 케이스 선처리 (예: 가림 없이, 가림처리 없이)
+    if "없이" in text and any(kw in text for kw in ["가림", "가려", "가리"]):
+        entities['ssn_option'] = "include"
+    # 2) 일반 긍정 키워드 매칭
     elif any(kw in text for kw in include_keywords):
         entities['ssn_option'] = "include"
+    # 3) 일반 부정 키워드 매칭
+    elif any(kw in text for kw in exclude_keywords):
+        entities['ssn_option'] = "exclude"
         
     return entities
 

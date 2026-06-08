@@ -1,0 +1,20 @@
+[example1.wav]
+  Raw: 주민등록등본 한 장 발급해 주세요.
+  Corrected: 주민등록등본 한 장 발급해 주세요
+  Entities: {'copy_count': 1}
+
+[example2.wav]
+  Raw: 내 호적 등본 가림 처리 없이 다 나오게 뽑아줘.
+  Corrected: 내 가족관계증명서서 주민등록등본 가림 처리 없이 다 나오게 뽑아줘
+  Entities: {'ssn_option': 'exclude'}
+
+[example3.wav]
+  Raw: 주민등록초본 두부 뒷자리 가려서 발급해줘.
+  Corrected: 주민등록초본 두부 뒷자리 가려서 발급해줘
+  Entities: {'copy_count': 2, 'ssn_option': 'exclude'}
+
+[example4.wav]
+  Raw: 위료보험 증서 하나 뽑아줘.
+  Corrected: 위료보험 증서 하나 뽑아줘
+  Entities: {'copy_count': 1}
+
